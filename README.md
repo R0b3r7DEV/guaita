@@ -312,8 +312,10 @@ docker compose -f docker-compose.yml -f docker-compose.vps.yml exec db \
 
 ### Cambiar la imagen de PostGIS
 
-Mientras no cambie la versión de PostgreSQL (16), el volumen de datos sirve tal cual. Al cambiar
-la imagen hay que:
+La imagen se construye desde `db/Dockerfile` (la etiqueta oficial va en su `FROM`): parches de
+Debian al día y sin `gosu`, porque el contenedor ya arranca como `postgres` (uid 999, dueño del
+volumen). Mientras no cambie la versión de PostgreSQL (16), el volumen de datos sirve tal cual.
+Al cambiar la imagen hay que:
 
 1. **Copia antes de nada:** `pg_dump -Fc` de la base, fuera del contenedor.
 2. **Actualizar las extensiones** con la imagen nueva ya arrancada:

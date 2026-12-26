@@ -4,7 +4,9 @@
 
 services:
   db:
-    image: postgis/postgis:16-3.7
+    # PostGIS 16-3.7 sin gosu y con los parches de Debian al día (db/Dockerfile). El volumen es de postgres (999).
+    build: ./db
+    image: guaita-db:local
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
