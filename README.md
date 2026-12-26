@@ -310,6 +310,30 @@ docker compose -f docker-compose.yml -f docker-compose.vps.yml exec db \
   "select (current_date - 5) - max(fecha) from meteo_municipio;"
 ```
 
+### Cambiar la imagen de PostGIS
+
+Mientras no cambie la versión de PostgreSQL (16), el volumen de datos sirve tal cual. Al cambiar
+la imagen hay que:
+
+1. **Copia antes de nada:** `pg_dump -Fc` de la base, fuera del contenedor.
+2. **Actualizar las extensiones** con la imagen nueva ya arrancada:
+   `SELECT postgis_extensions_upgrade();` (actualiza `postgis` y `postgis_topology`; el
+   geocodificador TIGER no se usa y se queda en su versión).
+3. **Si cambia la versión de Debian de la imagen** (y con ella la de glibc; PostgreSQL avisa con
+   «collation version mismatch»), reconstruir los índices y refrescar la versión en **cada** base
+   (`guaita`, `postgres` y `template1`), o los índices de texto pueden quedar mal ordenados:
+
+```bash
+for db in "$POSTGRES_DB" postgres template1; do
+  docker compose -f docker-compose.yml -f docker-compose.vps.yml exec -T db \
+    psql -U "$POSTGRES_USER" -d "$db" -c "REINDEX DATABASE \"$db\";" \
+                                     -c "ALTER DATABASE \"$db\" REFRESH COLLATION VERSION;"
+done
+```
+
+El paso de `16-3.4` (Debian 11, glibc 2.31) a `16-3.7` (Debian 13, glibc 2.41) en diciembre de 2026
+necesitó los tres pasos.
+
 ## Documentación
 
 | Doc | Contenido |
