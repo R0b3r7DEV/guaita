@@ -4,7 +4,7 @@
 #   (el entrypoint oficial lo detecta y no lo usa). Está compilado con un Go antiguo (1.24.6) con ~30 CVE HIGH/CRITICAL
 #   que Trivy señala con razón, aunque gosu no toque la red.
 # La imagen oficial solo se publica para amd64: en un Mac con Apple Silicon se emula (como antes con `image:`).
-FROM --platform=linux/amd64 postgis/postgis:16-3.7
+FROM --platform=linux/amd64 postgis/postgis:18-3.7
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/* /usr/local/bin/gosu
