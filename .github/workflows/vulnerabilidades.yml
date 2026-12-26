@@ -1,0 +1,60 @@
+name: Vulnerabilidades
+
+# Vigilancia diaria de las imágenes que se despliegan. El código no cambia, pero cada día se publican CVE nuevos
+# contra versiones que ya estaban en producción: una imagen limpia hoy puede no estarlo mañana.
+# Falla solo si hay un HIGH/CRITICAL con corrección publicada (accionable); GitHub avisa de los fallos
+# de las ejecuciones programadas por correo y en la app.
+on:
+  schedule:
+    - cron: "15 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "**/Dockerfile"
+      - "docker-compose*.yml"
+      - ".github/workflows/vulnerabilidades.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilidades-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+jobs:
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        imagen: [api, web, etl, db]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construir u obtener la imagen
+        run: |
+          if [ "${{ matrix.imagen }}" = db ]; then
+            # La de PostGIS no se construye: se analiza la misma etiqueta que fija docker-compose.yml.
+            ref=$(grep -oE 'postgis/postgis:[^" ]+' docker-compose.yml | head -1)
+            docker pull --quiet "$ref"
+          else
+            ref=guaita-${{ matrix.imagen }}:analisis
+            docker build --pull --quiet -t "$ref" ${{ matrix.imagen }}
+          fi
+          echo "REF=$ref" >> "$GITHUB_ENV"
+      - name: Trivy (HIGH/CRITICAL con corrección)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy \
+            "$TRIVY_IMAGE" image --quiet --timeout 30m --scanners vuln --severity HIGH,CRITICAL \
+            --ignore-unfixed --exit-code 1 "$REF"
+      - name: Resumen sin filtrar (también lo que aún no tiene corrección)
+        if: always()
+        run: |
+          { echo "### ${{ matrix.imagen }} · \`$REF\`"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy \
+            "$TRIVY_IMAGE" image --quiet --timeout 30m --scanners vuln --severity HIGH,CRITICAL \
+            --format table "$REF" | tee -a "$GITHUB_STEP_SUMMARY" | tail -40
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

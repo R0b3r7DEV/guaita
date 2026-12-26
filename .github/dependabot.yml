@@ -12,6 +12,17 @@ updates:
     schedule:
       interval: weekly
 
+  # Imágenes base de los Dockerfile y la de PostGIS del compose: las versiones nuevas traen los parches del sistema
+  - package-ecosystem: docker
+    directories: [/api, /web, /etl]
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+
   # Actions del propio CI (permite pinnear/actualizar por SHA)
   - package-ecosystem: github-actions
     directory: /
