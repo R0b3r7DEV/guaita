@@ -1,6 +1,6 @@
 name: Vulnerabilidades
 
-# Vigilancia diaria de las imágenes que se despliegan. El código no cambia, pero cada día se publican CVE nuevos
+# Vigilancia diaria de las imágenes que se despliegan (las cuatro se construyen desde su carpeta). El código no cambia, pero cada día se publican CVE nuevos
 # contra versiones que ya estaban en producción: una imagen limpia hoy puede no estarlo mañana.
 # Falla solo si hay un HIGH/CRITICAL con corrección publicada (accionable); GitHub avisa de los fallos
 # de las ejecuciones programadas por correo y en la app.
@@ -11,7 +11,6 @@ on:
   pull_request:
     paths:
       - "**/Dockerfile"
-      - "docker-compose*.yml"
       - ".github/workflows/vulnerabilidades.yml"
 
 permissions:
@@ -34,16 +33,10 @@ jobs:
         imagen: [api, web, etl, db]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Construir u obtener la imagen
+      - name: Construir la imagen
         run: |
-          if [ "${{ matrix.imagen }}" = db ]; then
-            # La de PostGIS no se construye: se analiza la misma etiqueta que fija docker-compose.yml.
-            ref=$(grep -oE 'postgis/postgis:[^" ]+' docker-compose.yml | head -1)
-            docker pull --quiet "$ref"
-          else
-            ref=guaita-${{ matrix.imagen }}:analisis
-            docker build --pull --quiet -t "$ref" ${{ matrix.imagen }}
-          fi
+          ref=guaita-${{ matrix.imagen }}:analisis
+          docker build --pull --quiet -t "$ref" ${{ matrix.imagen }}
           echo "REF=$ref" >> "$GITHUB_ENV"
       - name: Trivy (HIGH/CRITICAL con corrección)
         run: |
