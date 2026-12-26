@@ -13,7 +13,7 @@ public class TestcontainersConfiguration {
   // PostGIS, no postgres pelado: V1__extensions.sql hace `create extension postgis`.
   // La imagen postgis es compatible con el driver postgres (asCompatibleSubstituteFor).
   private static final DockerImageName POSTGIS_IMAGE =
-      DockerImageName.parse("postgis/postgis:16-3.4").asCompatibleSubstituteFor("postgres");
+      DockerImageName.parse("postgis/postgis:16-3.7").asCompatibleSubstituteFor("postgres");
 
   @Bean
   @ServiceConnection

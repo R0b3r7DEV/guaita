@@ -1,5 +1,5 @@
 # --- Build ---
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
@@ -7,7 +7,9 @@ COPY . .
 RUN npm run build
 
 # --- Runtime: nginx sirve el build estático ---
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30-alpine AS runtime
+# La imagen base tarda en recoger los parches de Alpine (busybox, openssl…): cada build los aplica.
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

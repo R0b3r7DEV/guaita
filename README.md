@@ -160,7 +160,7 @@ nunca aleatoria); desbalance extremo → AUC-ROC + AUC-PR con IC por bootstrap.
 
 ## Stack
 
-Java 21 · Spring Boot 4.1 · PostgreSQL 16 + PostGIS 3.4 · React 19 + Vite ·
+Java 21 · Spring Boot 4.1 · PostgreSQL 16 + PostGIS 3.7 · React 19 + Vite ·
 MapLibre GL · Docker Compose
 
 ## Arranque
