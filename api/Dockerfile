@@ -15,9 +15,13 @@ WORKDIR /app
 # curl NO es opcional: lo usa el healthcheck definido en docker-compose.yml,
 # que se ejecuta DENTRO de este contenedor. eclipse-temurin:21-jre (Ubuntu) no
 # lo trae. No quitar aunque este Dockerfile ya no declare HEALTHCHECK.
+# `apt-get upgrade`: la imagen base tarda días en recoger los parches de Ubuntu (glibc, passwd…);
+# así cada build sale con los últimos. /usr/bin/pebble (gestor de servicios que trae la base, fuera
+# de dpkg) no se usa aquí y arrastra un Go con CVE: se quita para reducir superficie.
 RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /var/lib/apt/lists/* /usr/bin/pebble \
   && groupadd -r guaita && useradd -r -g guaita guaita
 COPY --from=build /app/build/libs/*.jar app.jar
 USER guaita

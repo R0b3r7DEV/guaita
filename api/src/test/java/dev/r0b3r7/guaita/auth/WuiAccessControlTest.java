@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.r0b3r7.guaita.TestcontainersConfiguration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -124,8 +125,15 @@ class WuiAccessControlTest {
   @Test
   void tokenManipuladoDa401() throws Exception {
     String valido = token(INE, "tecnico", futuro());
-    char ultimo = valido.charAt(valido.length() - 1);
-    String manipulado = valido.substring(0, valido.length() - 1) + (ultimo == 'A' ? 'B' : 'A');
+    // Se altera un byte de la firma ya descodificada. Cambiar el último carácter del token no
+    // basta: con 32 bytes de firma, sus 2 bits finales son relleno de base64url, y a veces la
+    // firma descodificada seguía siendo la misma (prueba intermitente, no fallo del servidor).
+    int punto = valido.lastIndexOf('.');
+    byte[] firma = Base64.getUrlDecoder().decode(valido.substring(punto + 1));
+    firma[0] ^= 0x01;
+    String manipulado =
+        valido.substring(0, punto + 1)
+            + Base64.getUrlEncoder().withoutPadding().encodeToString(firma);
     mvc.perform(bearer(get("/api/v1/wui/municipio/{ine}", INE), manipulado))
         .andExpect(status().isUnauthorized());
   }
