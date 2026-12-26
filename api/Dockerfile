@@ -1,5 +1,5 @@
 # --- Build: compila el jar con el wrapper firmado (no se toca) ---
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /app
 # Primero solo los descriptores, para cachear la resolución de dependencias.
 COPY gradlew settings.gradle build.gradle ./
@@ -10,7 +10,7 @@ COPY src ./src
 RUN ./gradlew --no-daemon clean bootJar -x test
 
 # --- Runtime: JRE 21, usuario sin privilegios ---
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 # curl NO es opcional: lo usa el healthcheck definido en docker-compose.yml,
 # que se ejecuta DENTRO de este contenedor. eclipse-temurin:21-jre (Ubuntu) no
