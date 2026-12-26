@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # --- Runtime: nginx sirve el build estático ---
-FROM nginx:1.30-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 # La imagen base tarda en recoger los parches de Alpine (busybox, openssl…): cada build los aplica.
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
